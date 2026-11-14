@@ -1,0 +1,8 @@
+{
+  "name": "WMA SCHOOL HEALTH - ระบบห้องพยาบาลโรงเรียนวัดใหม่อมตรส",
+  "description": "ระบบบริหารจัดการห้องพยาบาลและข้อมูลการใช้บริการสุขภาพของนักเรียน โรงเรียนวัดใหม่อมตรส กรุงเทพมหานคร",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

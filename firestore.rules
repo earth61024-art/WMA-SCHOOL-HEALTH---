@@ -1,0 +1,378 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Boot connectivity check document (no PII)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // ==========================================
+    // Reusable Hardened Primitives
+    // ==========================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'earth61024@gmail.com';
+    }
+
+    function isOwner(ownerId) {
+      return isVerified() && request.auth.uid == ownerId;
+    }
+
+    function isAuthorized(ownerId) {
+      return isBootstrappedAdmin() || isOwner(ownerId);
+    }
+
+    function isNonEmptyStr(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isOptStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptNum(data, key) {
+      return !(key in data) || (data[key] is number);
+    }
+
+    function isOptStrList(data, key, maxItems) {
+      return !(key in data) || (
+        data[key] is list &&
+        data[key].size() <= maxItems &&
+        (data[key].size() == 0 || data[key][0] is string)
+      );
+    }
+
+    function isOptMapList(data, key, maxItems) {
+      return !(key in data) || (
+        data[key] is list &&
+        data[key].size() <= maxItems &&
+        (data[key].size() == 0 || data[key][0] is map)
+      );
+    }
+
+    // ==========================================
+    // Entity Validation Blueprints
+    // ==========================================
+    function isValidStudent(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'student_code', 'title', 'first_name', 'last_name',
+          'grade_level', 'classroom_id', 'academic_year_id', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'student_code', 'citizen_id', 'title', 'first_name', 'last_name',
+          'grade_level', 'classroom_id', 'classroom_name', 'academic_year_id', 'birth_date',
+          'parent_name', 'emergency_phone', 'congenital_disease', 'drug_allergy', 'blood_group',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        (data.ownerId == request.auth.uid || isBootstrappedAdmin()) &&
+        isNonEmptyStr(data.student_code, 32) &&
+        isNonEmptyStr(data.title, 32) &&
+        isNonEmptyStr(data.first_name, 120) &&
+        isNonEmptyStr(data.last_name, 120) &&
+        data.grade_level in ['ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6'] &&
+        isNonEmptyStr(data.classroom_id, 64) &&
+        isNonEmptyStr(data.academic_year_id, 64) &&
+        data.status in ['active', 'graduated', 'transferred', 'suspended'] &&
+        isOptStr(data, 'citizen_id', 32) &&
+        isOptStr(data, 'classroom_name', 64) &&
+        isOptStr(data, 'birth_date', 64) &&
+        isOptStr(data, 'parent_name', 160) &&
+        isOptStr(data, 'emergency_phone', 64) &&
+        isOptStr(data, 'congenital_disease', 300) &&
+        isOptStr(data, 'drug_allergy', 300) &&
+        isOptStr(data, 'blood_group', 32) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNurseVisit(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'student_id', 'student_code', 'student_name', 'grade_level',
+          'classroom_id', 'classroom_name', 'visit_date', 'visit_time',
+          'symptom_category_id', 'symptom_category_name', 'symptom_detail',
+          'severity_level', 'treatment_result', 'recorded_by', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'student_id', 'student_code', 'student_name', 'grade_level',
+          'classroom_id', 'classroom_name', 'visit_date', 'visit_time',
+          'symptom_category_id', 'symptom_category_name', 'symptom_category_ids',
+          'symptom_categories', 'symptom_detail', 'affected_area', 'severity_level',
+          'body_temperature', 'first_aid_detail', 'first_aid_services', 'medicine_detail',
+          'medicine_quantity', 'medicines_dispensed', 'treatment_result',
+          'additional_outcomes', 'additional_note', 'recorded_by', 'recorder_id',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        (data.ownerId == request.auth.uid || isBootstrappedAdmin()) &&
+        isValidId(data.student_id) &&
+        isNonEmptyStr(data.student_code, 32) &&
+        isNonEmptyStr(data.student_name, 200) &&
+        data.grade_level in ['ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6'] &&
+        isNonEmptyStr(data.classroom_id, 64) &&
+        isNonEmptyStr(data.classroom_name, 64) &&
+        isNonEmptyStr(data.visit_date, 20) &&
+        isNonEmptyStr(data.visit_time, 16) &&
+        isNonEmptyStr(data.symptom_category_id, 64) &&
+        isNonEmptyStr(data.symptom_category_name, 500) &&
+        isNonEmptyStr(data.symptom_detail, 2000) &&
+        data.severity_level in ['mild', 'moderate', 'severe', 'emergency'] &&
+        data.treatment_result in [
+          'return_to_class', 'rest_in_infirmary', 'contact_parent',
+          'parent_pickup', 'refer_to_hospital', 'other'
+        ] &&
+        isNonEmptyStr(data.recorded_by, 200) &&
+        isOptStr(data, 'affected_area', 200) &&
+        isOptNum(data, 'body_temperature') &&
+        isOptStr(data, 'first_aid_detail', 1000) &&
+        isOptStr(data, 'medicine_detail', 1000) &&
+        isOptStr(data, 'medicine_quantity', 200) &&
+        isOptStr(data, 'additional_note', 1000) &&
+        isOptStr(data, 'recorder_id', 128) &&
+        isOptStrList(data, 'symptom_category_ids', 30) &&
+        isOptStrList(data, 'symptom_categories', 30) &&
+        isOptStrList(data, 'first_aid_services', 30) &&
+        isOptMapList(data, 'medicines_dispensed', 30) &&
+        isOptStrList(data, 'additional_outcomes', 30) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSymptomCategory(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'category_name', 'is_active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'category_name', 'description', 'icon', 'is_active', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        (data.ownerId == request.auth.uid || isBootstrappedAdmin()) &&
+        isNonEmptyStr(data.category_name, 160) &&
+        isOptStr(data, 'description', 400) &&
+        isOptStr(data, 'icon', 64) &&
+        data.is_active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMedicine(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'type', 'unit', 'current_stock', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'type', 'unit', 'current_stock', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        (data.ownerId == request.auth.uid || isBootstrappedAdmin()) &&
+        isNonEmptyStr(data.name, 200) &&
+        data.type in ['oral', 'external', 'supplies'] &&
+        isNonEmptyStr(data.unit, 64) &&
+        data.current_stock is number &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSchoolConfig(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'payload', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'payload', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        (data.ownerId == request.auth.uid || isBootstrappedAdmin()) &&
+        data.payload is map &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'user_id', 'user_name', 'action', 'table_name', 'details', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'user_id', 'user_name', 'action', 'table_name', 'record_id', 'details', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        (data.ownerId == request.auth.uid || isBootstrappedAdmin()) &&
+        isNonEmptyStr(data.user_id, 128) &&
+        isNonEmptyStr(data.user_name, 200) &&
+        data.action in ['CREATE', 'UPDATE', 'DELETE', 'LOGIN', 'IMPORT', 'EXPORT'] &&
+        isNonEmptyStr(data.table_name, 64) &&
+        isOptStr(data, 'record_id', 128) &&
+        isNonEmptyStr(data.details, 1000) &&
+        data.createdAt is timestamp;
+    }
+
+    // ==========================================
+    // Collection Rules
+    // ==========================================
+    match /students/{studentId} {
+      allow get: if isValidId(studentId) && isAuthorized(existing().ownerId);
+      allow list: if isBootstrappedAdmin() || (isVerified() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(studentId) &&
+        isVerified() &&
+        isValidStudent(incoming()) &&
+        incoming().id == studentId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(studentId) &&
+        isAuthorized(existing().ownerId) &&
+        isValidStudent(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'student_code', 'citizen_id', 'title', 'first_name', 'last_name',
+          'grade_level', 'classroom_id', 'classroom_name', 'academic_year_id',
+          'birth_date', 'parent_name', 'emergency_phone', 'congenital_disease',
+          'drug_allergy', 'blood_group', 'status', 'updatedAt'
+        ]);
+      allow delete: if isValidId(studentId) && isAuthorized(existing().ownerId);
+    }
+
+    match /nurse_visits/{visitId} {
+      allow get: if isValidId(visitId) && isAuthorized(existing().ownerId);
+      allow list: if isBootstrappedAdmin() || (isVerified() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(visitId) &&
+        isVerified() &&
+        isValidNurseVisit(incoming()) &&
+        incoming().id == visitId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(visitId) &&
+        isAuthorized(existing().ownerId) &&
+        isValidNurseVisit(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'student_id', 'student_code', 'student_name', 'grade_level',
+          'classroom_id', 'classroom_name', 'visit_date', 'visit_time',
+          'symptom_category_id', 'symptom_category_name', 'symptom_category_ids',
+          'symptom_categories', 'symptom_detail', 'affected_area', 'severity_level',
+          'body_temperature', 'first_aid_detail', 'first_aid_services', 'medicine_detail',
+          'medicine_quantity', 'medicines_dispensed', 'treatment_result',
+          'additional_outcomes', 'additional_note', 'recorded_by', 'recorder_id', 'updatedAt'
+        ]);
+      allow delete: if isValidId(visitId) && isAuthorized(existing().ownerId);
+    }
+
+    match /symptom_categories/{categoryId} {
+      allow get: if isValidId(categoryId) && isAuthorized(existing().ownerId);
+      allow list: if isBootstrappedAdmin() || (isVerified() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(categoryId) &&
+        isVerified() &&
+        isValidSymptomCategory(incoming()) &&
+        incoming().id == categoryId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(categoryId) &&
+        isAuthorized(existing().ownerId) &&
+        isValidSymptomCategory(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'category_name', 'description', 'icon', 'is_active', 'updatedAt'
+        ]);
+      allow delete: if isValidId(categoryId) && isAuthorized(existing().ownerId);
+    }
+
+    match /medicines/{medicineId} {
+      allow get: if isValidId(medicineId) && isAuthorized(existing().ownerId);
+      allow list: if isBootstrappedAdmin() || (isVerified() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(medicineId) &&
+        isVerified() &&
+        isValidMedicine(incoming()) &&
+        incoming().id == medicineId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(medicineId) &&
+        isAuthorized(existing().ownerId) &&
+        isValidMedicine(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'type', 'unit', 'current_stock', 'updatedAt'
+        ]);
+      allow delete: if isValidId(medicineId) && isAuthorized(existing().ownerId);
+    }
+
+    match /school_configs/{configId} {
+      allow get: if isValidId(configId) && isAuthorized(existing().ownerId);
+      allow list: if isBootstrappedAdmin() || (isVerified() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(configId) &&
+        isVerified() &&
+        isValidSchoolConfig(incoming()) &&
+        incoming().id == configId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(configId) &&
+        isAuthorized(existing().ownerId) &&
+        isValidSchoolConfig(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'payload', 'updatedAt'
+        ]);
+      allow delete: if isValidId(configId) && isAuthorized(existing().ownerId);
+    }
+
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAuthorized(existing().ownerId);
+      allow list: if isBootstrappedAdmin() || (isVerified() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(logId) &&
+        isVerified() &&
+        isValidAuditLog(incoming()) &&
+        incoming().id == logId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

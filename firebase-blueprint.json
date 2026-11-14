@@ -1,0 +1,192 @@
+{
+  "entities": {
+    "Student": {
+      "title": "Student",
+      "description": "Student health and roster profile for Wat Mai Amataros School",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "student_code": { "type": "string", "maxLength": 32 },
+        "citizen_id": { "type": "string", "maxLength": 32 },
+        "title": { "type": "string", "maxLength": 32 },
+        "first_name": { "type": "string", "maxLength": 120 },
+        "last_name": { "type": "string", "maxLength": 120 },
+        "grade_level": { "type": "string", "enum": ["ป.1", "ป.2", "ป.3", "ป.4", "ป.5", "ป.6"] },
+        "classroom_id": { "type": "string", "maxLength": 64 },
+        "classroom_name": { "type": "string", "maxLength": 64 },
+        "academic_year_id": { "type": "string", "maxLength": 64 },
+        "birth_date": { "type": "string", "maxLength": 64 },
+        "parent_name": { "type": "string", "maxLength": 160 },
+        "emergency_phone": { "type": "string", "maxLength": 64 },
+        "congenital_disease": { "type": "string", "maxLength": 300 },
+        "drug_allergy": { "type": "string", "maxLength": 300 },
+        "blood_group": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["active", "graduated", "transferred", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "student_code",
+        "title",
+        "first_name",
+        "last_name",
+        "grade_level",
+        "classroom_id",
+        "academic_year_id",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NurseVisit": {
+      "title": "NurseVisit",
+      "description": "School infirmary visit record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "student_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "student_code": { "type": "string", "maxLength": 32 },
+        "student_name": { "type": "string", "maxLength": 200 },
+        "grade_level": { "type": "string", "enum": ["ป.1", "ป.2", "ป.3", "ป.4", "ป.5", "ป.6"] },
+        "classroom_id": { "type": "string", "maxLength": 64 },
+        "classroom_name": { "type": "string", "maxLength": 64 },
+        "visit_date": { "type": "string", "maxLength": 20 },
+        "visit_time": { "type": "string", "maxLength": 16 },
+        "symptom_category_id": { "type": "string", "maxLength": 64 },
+        "symptom_category_name": { "type": "string", "maxLength": 500 },
+        "symptom_category_ids": { "type": "array" },
+        "symptom_categories": { "type": "array" },
+        "symptom_detail": { "type": "string", "maxLength": 2000 },
+        "affected_area": { "type": "string", "maxLength": 200 },
+        "severity_level": { "type": "string", "enum": ["mild", "moderate", "severe", "emergency"] },
+        "body_temperature": { "type": "number" },
+        "first_aid_detail": { "type": "string", "maxLength": 1000 },
+        "first_aid_services": { "type": "array" },
+        "medicine_detail": { "type": "string", "maxLength": 1000 },
+        "medicine_quantity": { "type": "string", "maxLength": 200 },
+        "medicines_dispensed": { "type": "array" },
+        "treatment_result": {
+          "type": "string",
+          "enum": ["return_to_class", "rest_in_infirmary", "contact_parent", "parent_pickup", "refer_to_hospital", "other"]
+        },
+        "additional_outcomes": { "type": "array" },
+        "additional_note": { "type": "string", "maxLength": 1000 },
+        "recorded_by": { "type": "string", "maxLength": 200 },
+        "recorder_id": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "student_id",
+        "student_code",
+        "student_name",
+        "grade_level",
+        "classroom_id",
+        "classroom_name",
+        "visit_date",
+        "visit_time",
+        "symptom_category_id",
+        "symptom_category_name",
+        "symptom_detail",
+        "severity_level",
+        "treatment_result",
+        "recorded_by",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SymptomCategory": {
+      "title": "SymptomCategory",
+      "description": "Infirmary symptom category",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category_name": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 400 },
+        "is_active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "category_name", "is_active", "createdAt", "updatedAt"]
+    },
+    "MedicineItem": {
+      "title": "MedicineItem",
+      "description": "Infirmary medicine and medical supply item",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 200 },
+        "type": { "type": "string", "enum": ["oral", "external", "supplies"] },
+        "unit": { "type": "string", "maxLength": 64 },
+        "current_stock": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "type", "unit", "current_stock", "createdAt", "updatedAt"]
+    },
+    "SchoolConfig": {
+      "title": "SchoolConfig",
+      "description": "School configuration documents such as academic year, director info, nurse profile, and alert settings",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "payload": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "payload", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "System audit log for infirmary actions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "user_id": { "type": "string", "maxLength": 128 },
+        "user_name": { "type": "string", "maxLength": 200 },
+        "action": { "type": "string", "enum": ["CREATE", "UPDATE", "DELETE", "LOGIN", "IMPORT", "EXPORT"] },
+        "table_name": { "type": "string", "maxLength": 64 },
+        "record_id": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "user_id", "user_name", "action", "table_name", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Student roster and health profiles"
+    },
+    "/nurse_visits/{visitId}": {
+      "schema": { "$ref": "#/entities/NurseVisit" },
+      "description": "Student infirmary visit records"
+    },
+    "/symptom_categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/SymptomCategory" },
+      "description": "Symptom categories configuration"
+    },
+    "/medicines/{medicineId}": {
+      "schema": { "$ref": "#/entities/MedicineItem" },
+      "description": "Infirmary medicine and supplies inventory"
+    },
+    "/school_configs/{configId}": {
+      "schema": { "$ref": "#/entities/SchoolConfig" },
+      "description": "School settings (academic year, director info, nurse profile, alert thresholds)"
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Audit logs of infirmary operations"
+    }
+  }
+}
