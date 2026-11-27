@@ -450,7 +450,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ currentUser }) => {
               <div>เบอร์ติดต่อฉุกเฉิน: <strong>{currentStudent.emergency_phone || '-'}</strong></div>
               <div>โรคประจำตัว: <strong>{currentStudent.congenital_disease || 'ไม่มี'}</strong></div>
               <div>แพ้ยา/อาหาร: <strong>{currentStudent.drug_allergy || 'ไม่มี'}</strong></div>
-              <div>กลุ่มเลือด: <strong>{currentStudent.blood_group || 'ไม่ระบุ'}</strong></div>
+              {currentStudent.blood_group && (
+                <div>กลุ่มเลือด: <strong>{currentStudent.blood_group}</strong></div>
+              )}
             </div>
           </div>
         )}

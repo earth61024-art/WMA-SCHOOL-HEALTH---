@@ -1089,9 +1089,12 @@ export const VisitHistoryView: React.FC<VisitHistoryViewProps> = ({
                   {std && (
                     <>
                       <div>
-                        <span className="text-slate-400 block">กลุ่มเลือด / โรคประจำตัว</span>
+                        <span className="text-slate-400 block">
+                          {std.blood_group ? 'กลุ่มเลือด / โรคประจำตัว' : 'โรคประจำตัว'}
+                        </span>
                         <span className="text-slate-800 font-medium">
-                          {std.blood_group || '-'} / {std.congenital_disease || 'ไม่มี'}
+                          {std.blood_group ? `${std.blood_group} / ` : ''}
+                          {std.congenital_disease || 'ไม่มี'}
                         </span>
                       </div>
                       <div>

@@ -7,6 +7,7 @@ import { User } from 'firebase/auth';
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   onSnapshot,
@@ -108,7 +109,9 @@ const buildStudentPayload = (
     emergency_phone: optTrunc(s.emergency_phone, 64),
     congenital_disease: optTrunc(s.congenital_disease, 300),
     drug_allergy: optTrunc(s.drug_allergy, 300),
-    blood_group: optTrunc(s.blood_group, 32),
+    blood_group: isUpdate
+      ? optTrunc(s.blood_group, 32) ?? deleteField()
+      : optTrunc(s.blood_group, 32),
     status: validStatuses.includes(s.status) ? s.status : 'active',
     updatedAt: serverTimestamp(),
   };
@@ -565,14 +568,45 @@ export function subscribeToFirestoreCollections(
     (snap) => {
       counts.students = snap.size;
       if (snap.size > 0) {
+        // One-time cleanup of legacy blood_group fields stored in Firestore
+        if (!localStorage.getItem('wma_firestore_clear_blood_group_v1')) {
+          const docsWithBloodGroup = snap.docs.filter((d) => {
+            const val = d.data()?.blood_group;
+            return val !== undefined && val !== null && val !== '';
+          });
+          if (docsWithBloodGroup.length > 0) {
+            const batch = writeBatch(db);
+            docsWithBloodGroup.forEach((d) => {
+              batch.update(d.ref, {
+                blood_group: deleteField(),
+                updatedAt: serverTimestamp(),
+              });
+            });
+            batch
+              .commit()
+              .then(() => {
+                localStorage.setItem('wma_firestore_clear_blood_group_v1', 'true');
+              })
+              .catch((err) => {
+                console.warn('Firestore blood_group cleanup warning:', err);
+              });
+          } else {
+            localStorage.setItem('wma_firestore_clear_blood_group_v1', 'true');
+          }
+        }
+
         const items: Student[] = snap.docs.map((d) => {
           const data = d.data();
-          return {
+          const studentObj: Student = {
             ...(data as unknown as Student),
             id: d.id,
             created_at: timestampToIso(data.createdAt),
             updated_at: timestampToIso(data.updatedAt),
           };
+          if (!localStorage.getItem('wma_firestore_clear_blood_group_v1')) {
+            delete studentObj.blood_group;
+          }
+          return studentObj;
         });
         handlers.onStudents(items);
       }

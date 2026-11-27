@@ -81,6 +81,26 @@ class DataService {
     if (!localStorage.getItem(STORAGE_KEYS.STUDENTS)) {
       localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(SEED_STUDENTS));
     }
+
+    // One-time migration: clear blood_group from all existing student records
+    const CLEAR_BLOOD_GROUP_KEY = 'wma_clear_blood_group_v1';
+    if (!localStorage.getItem(CLEAR_BLOOD_GROUP_KEY)) {
+      try {
+        const rawStudents = localStorage.getItem(STORAGE_KEYS.STUDENTS);
+        if (rawStudents) {
+          const parsedStudents = JSON.parse(rawStudents) as Student[];
+          const cleaned = parsedStudents.map((s) => {
+            const copy = { ...s };
+            delete copy.blood_group;
+            return copy;
+          });
+          localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(cleaned));
+        }
+      } catch {
+        // ignore parse errors
+      }
+      localStorage.setItem(CLEAR_BLOOD_GROUP_KEY, 'true');
+    }
     if (!localStorage.getItem(STORAGE_KEYS.VISITS)) {
       localStorage.setItem(STORAGE_KEYS.VISITS, JSON.stringify([]));
     }
@@ -448,14 +468,19 @@ class DataService {
     const idx = list.findIndex((s) => s.id === student.id || s.student_code === student.student_code);
     const oldData = idx >= 0 ? list[idx] : undefined;
 
+    const normalizedStudent: Student = { ...student };
+    if (!normalizedStudent.blood_group || !normalizedStudent.blood_group.trim()) {
+      delete normalizedStudent.blood_group;
+    }
+
     let savedStudent: Student;
     if (idx >= 0) {
-      savedStudent = { ...student, updated_at: new Date().toISOString() };
+      savedStudent = { ...normalizedStudent, updated_at: new Date().toISOString() };
       list[idx] = savedStudent;
     } else {
       savedStudent = {
-        ...student,
-        id: student.id || `std-${student.student_code}-${Date.now()}`,
+        ...normalizedStudent,
+        id: normalizedStudent.id || `std-${normalizedStudent.student_code}-${Date.now()}`,
         created_at: new Date().toISOString(),
       };
       list.push(savedStudent);
@@ -764,7 +789,14 @@ class DataService {
 
   // --- Firestore Hydration & Full Sync Helpers ---
   applyFirestoreStudents(items: Student[]): void {
-    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(items));
+    const cleaned = !localStorage.getItem('wma_firestore_clear_blood_group_v1')
+      ? items.map((s) => {
+          const copy = { ...s };
+          delete copy.blood_group;
+          return copy;
+        })
+      : items;
+    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(cleaned));
   }
 
   applyFirestoreVisits(items: NurseVisit[]): void {

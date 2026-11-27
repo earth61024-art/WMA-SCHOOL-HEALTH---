@@ -1052,7 +1052,7 @@ const StudentFormModal: React.FC<StudentFormModalProps> = ({
       emergency_phone: '',
       congenital_disease: '',
       drug_allergy: '',
-      blood_group: 'O',
+      blood_group: '',
       status: 'active',
       created_at: new Date().toISOString(),
     };
@@ -1207,10 +1207,11 @@ const StudentFormModal: React.FC<StudentFormModalProps> = ({
           <div>
             <label className="block text-slate-700 font-medium mb-1">กลุ่มเลือด</label>
             <select
-              value={formData.blood_group || 'O'}
+              value={formData.blood_group || ''}
               onChange={(e) => setFormData({ ...formData, blood_group: e.target.value })}
               className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
             >
+              <option value="">ไม่ระบุ</option>
               <option value="A">A</option>
               <option value="B">B</option>
               <option value="AB">AB</option>
